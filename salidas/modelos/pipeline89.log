@@ -1,0 +1,123 @@
+
+Adjuntando el paquete: ‘dplyr’
+
+The following objects are masked from ‘package:stats’:
+
+    filter, lag
+
+The following objects are masked from ‘package:base’:
+
+    intersect, setdiff, setequal, union
+
+Cargando paquete requerido: lattice
+
+Adjuntando el paquete: ‘caret’
+
+The following object is masked from ‘package:purrr’:
+
+    lift
+
+randomForest 4.7-1.2
+Type rfNews() to see new features/changes/bug fixes.
+
+Adjuntando el paquete: ‘randomForest’
+
+The following object is masked from ‘package:ggplot2’:
+
+    margin
+
+The following object is masked from ‘package:dplyr’:
+
+    combine
+
+
+Adjuntando el paquete: ‘e1071’
+
+The following object is masked from ‘package:ggplot2’:
+
+    element
+
+Type 'citation("pROC")' for a citation.
+
+Adjuntando el paquete: ‘pROC’
+
+The following objects are masked from ‘package:stats’:
+
+    cov, smooth, var
+
+
+Adjuntando el paquete: ‘Metrics’
+
+The following object is masked from ‘package:pROC’:
+
+    auc
+
+The following objects are masked from ‘package:caret’:
+
+    precision, recall
+
+
+====================================================================== 
+PASO 8 - MODELOS DE CLASIFICACION (target: precio_cat)
+====================================================================== 
+
+Distribucion de clases (muestra):
+
+      Bajo Medio.Bajo Medio.Alto       Alto 
+      8607       8519       8543       8382 
+
+--- Modelo 3: Regresion Logistica Multinomial ---
+
+--- Modelo 4: k-NN ---
+
+--- Tabla consolidada de clasificacion ---
+# A tibble: 4 × 6
+  modelo                     Accuracy Macro_F1   AUC config    tiempo_s
+  <chr>                         <dbl>    <dbl> <dbl> <chr>        <dbl>
+1 Reg. Logistica Multinomial    0.591    0.582 0.829 CV 5-fold     21.3
+2 Reg. Logistica Multinomial    0.591    0.582 0.829 CV 7-fold     30.5
+3 k-NN (k=3)                    0.688    0.688 0.886 CV 5-fold     18.4
+4 k-NN (k=7)                    0.688    0.688 0.900 CV 7-fold     19.2
+
+✅ Paso 8 completado: clasificacion (Logistica vs k-NN) con CV 5 y 7 fold
+
+====================================================================== 
+PASO 9 - AGRUPAMIENTO (k-means)
+====================================================================== 
+
+--- Metodo del codo y silhouette para elegir k ---
+# A tibble: 7 × 3
+      k inercia silhouette
+  <int>   <dbl>      <dbl>
+1     2  53827.      0.815
+2     3  26679.      0.826
+3     4  14907.      0.586
+4     5  11037.      0.517
+5     6   8598.      0.529
+6     7   7521.      0.445
+7     8   4799.      0.466
+
+k optimo seleccionado (max silhouette): 3 
+
+--- Metricas de agrupamiento (k optimo) ---
+# A tibble: 1 × 4
+      k inercia silhouette davies_bouldin
+  <int>   <dbl>      <dbl>          <dbl>
+1     3  26679.      0.826          0.379
+
+Tamano de clusters:
+
+    1     2     3 
+ 1750   674 27576 
+
+--- Medias por cluster ---
+# A tibble: 3 × 6
+  cluster Volumen `Precio minimo` `Precio maximo` log_precio     n
+  <fct>     <dbl>           <dbl>           <dbl>      <dbl> <int>
+1 1          17.2         263011.         268111.      12.5   1750
+2 3         501.           11393.          11778.       8.95 27576
+3 2       14749.             548.            585.       5.99   674
+
+✅ Paso 9 completado: k-means con k optimo, metricas e interpretacion
+
+✅ Pasos 8 y 9 completados.

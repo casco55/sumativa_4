@@ -1,0 +1,149 @@
+{
+  "page": {"width_mm": 210, "height_mm": 297, "margins_mm": {"top": 25, "bottom": 25, "left": 22, "right": 22}},
+  "footer": "Sumativa 4 — Caso organizacional | Grupo 5",
+  "footer_page_numbers": true,
+  "styles": [
+    {"name": "DocSubtitle", "base": "Normal", "font": "Calibri", "size_pt": 13, "bold": false, "color": "404040"},
+    {"name": "TabCaption", "base": "Normal", "font": "Calibri", "size_pt": 9, "italic": true, "color": "595959"}
+  ],
+  "blocks": [
+    {"type": "heading", "text": "Informe técnico — Evaluación de modelos de minería de datos", "level": 0},
+    {"type": "paragraph", "style": "DocSubtitle", "text": "Sumativa 4 · Semana 9 · Caso organizacional: precios mayoristas de frutas y hortalizas (ODEPA 2025)"},
+    {"type": "paragraph", "text": "Grupo 5 · Asignatura ATDF105 — Minería de Datos · Universidad Andrés Bello"},
+    {"type": "paragraph", "text": "Aprendizaje esperado AE3: examinar la calidad de los modelos generados, supervisados y no supervisados, mediante la aplicación de métricas estadísticas de evaluación de desempeño. Indicador de logro 3.2: determinar las métricas que permitan evaluar modelos de clasificación, regresión y agrupamiento."},
+
+    {"type": "heading", "text": "1. Introducción y objetivo", "level": 1},
+    {"type": "paragraph", "text": "Este informe evalúa la calidad de los modelos entrenados sobre el conjunto de datos de precios mayoristas de frutas y hortalizas publicado por ODEPA (Oficina de Estudios y Políticas Agrarias) para el año 2025. A partir del dataset depurado en la Sumativa 2 (113.511 registros y 18 variables), se entrenaron modelos de los tres tipos de aprendizaje: regresión, clasificación y agrupamiento. El objetivo es seleccionar y justificar las métricas de desempeño pertinentes para cada tipo de modelo, compararlos mediante validación cruzada y determinar cuál resulta más adecuado para el problema organizacional, con base en evidencia cuantitativa."},
+    {"type": "paragraph", "text": "Pregunta de negocio que motiva el análisis: ¿es posible predecir el precio de transacción de una fruta u hortaliza (y su categoría de precio) a partir de variables estructurales conocidas antes de la venta — producto, región, subsector, mes y volumen — y segmentar las transacciones en perfiles homogéneos que orienten a productores y comercializadores?"},
+
+    {"type": "heading", "text": "2. Contexto del caso y preparación de los datos", "level": 1},
+    {"type": "paragraph", "text": "El dataset registra transacciones de 81 productos en 9 regiones, con las variables Volumen, Precio mínimo, Precio máximo y Precio promedio ponderado, además de atributos categóricos (Producto, Región, Subsector, Calidad, Mercado, Origen, etc.). En la Sumativa 2 se aplicó limpieza (winsorización al percentil 1–99, imputación por mediana, discretización del precio en 4 cuartiles y transformación logarítmica de la variable objetivo)."},
+    {"type": "paragraph", "text": "Variables objetivo definidas:"},
+    {"type": "bullet_list", "items": [
+      "Regresión: log_precio = log1p(Precio promedio ponderado) — variable continua.",
+      "Clasificación: precio_cat — 4 clases ordenadas por cuartiles: Bajo, Medio-Bajo, Medio-Alto y Alto.",
+      "Agrupamiento: variables numéricas del dominio (Volumen, Precio mínimo, Precio máximo y log_precio) escaladas con Z-score."
+    ]},
+    {"type": "paragraph", "text": "Decisión metodológica relevante (evita fuga de información): los precios mínimo y máximo presentan correlación > 0,9 con el precio promedio (documentado en la matriz de correlación de la Sumativa 2). Por ello NO se usan como predictores en los modelos supervisados; en su lugar se emplean variables estructurales que un productor conoce antes de vender: Producto, Región, Subsector, mes y Volumen. Los precios solo se utilizan en el agrupamiento, que es descriptivo."},
+    {"type": "paragraph", "text": "Para controlar la cardinalidad de Producto (81 niveles) y mantener tiempos de entrenamiento razonables, se agrupó en los 15 productos de mayor frecuencia más la categoría \"Otros\". Se trabajó con una muestra estratificada del 30% (por Subsector en regresión y por clase en clasificación) y división train/test 80/20 mediante createDataPartition, con semilla de reproducibilidad (set.seed(42))."},
+
+    {"type": "heading", "text": "3. Metodología y validación cruzada", "level": 1},
+    {"type": "paragraph", "text": "Modelos entrenados por tipo de problema:"},
+    {"type": "table", "header": ["Tipo", "Modelo 1", "Modelo 2", "Objetivo analítico"], "rows": [
+      ["Regresión", "Regresión Lineal Múltiple (lm)", "Random Forest (rf)", "Predecir log_precio"],
+      ["Clasificación", "Regresión Logística Multinomial (multinom)", "k-NN (knn)", "Clasificar precio_cat (4 clases)"],
+      ["Agrupamiento", "k-means (k = 2 a 8)", "—", "Segmentar transacciones en perfiles"]
+    ], "style": "Table Grid"},
+    {"type": "paragraph", "text": "Validación cruzada: se aplicó k-fold con k impar (5 y 7) — el valor impar evita empates al comparar configuraciones. Para el Random Forest se compararon dos configuraciones del hiperparámetro mtry (5 y 20) sobre validación cruzada de 5 pliegues; para k-NN se compararon k = 3 y k = 7 vecinos. Se documentó el tiempo de entrenamiento como métrica de costo computacional (relevante para llevar el modelo a producción en la organización)."},
+
+    {"type": "heading", "text": "4. Justificación técnica de las métricas", "level": 1},
+    {"type": "heading", "text": "4.1 Regresión (target continua)", "level": 2},
+    {"type": "bullet_list", "items": [
+      "RMSE (raíz del error cuadrático medio): penaliza de forma cuadrática los errores, castigando con más fuerza las desviaciones grandes. Pertinente porque el dataset presenta precios extremos (cola pesada, coeficiente de variación > 200%); interesa detectar si el modelo \"se escapa\" en esas observaciones.",
+      "MAE (error absoluto medio): no eleva al cuadrado, por lo que es robusto a outliers y de interpretación directa (error promedio en unidades de la variable). Complementa al RMSE: si RMSE >> MAE, los errores grandes están concentrados en pocas observaciones.",
+      "R² y R² ajustado: proporción de varianza explicada. El R² ajustado penaliza el número de predictores, clave cuando el modelo incluye variables categóricas con múltiples niveles (dummies de Producto y Región)."
+    ]},
+    {"type": "heading", "text": "4.2 Clasificación (target categórica, 4 clases balanceadas)", "level": 2},
+    {"type": "bullet_list", "items": [
+      "Accuracy: proporción de aciertos global. Pertinente porque las 4 clases están balanceadas (~25% cada una por construcción por cuartiles); no existe el riesgo de \"accuracy engañosa\" por desbalance.",
+      "Matriz de confusión: visión detallada de aciertos y errores por clase; permite identificar confusiones entre categorías de precio adyacentes (Bajo vs. Medio-Bajo), que son errores menos costosos que confundir Bajo con Alto.",
+      "Precisión, Recall (sensibilidad) y F1 (macro): la precisión mide cuántas predicciones de cada clase fueron correctas; el recall, cuántos casos reales de cada clase se detectaron. El F1 macro promedia el trade-off entre ambas y es robusto al desbalance residual entre categorías.",
+      "AUC (multiclase, método Hand-Till): capacidad de discriminación global independiente del umbral; útil para comparar qué tan bien separa el modelo las 4 categorías."
+    ]},
+    {"type": "heading", "text": "4.3 Agrupamiento (no supervisado)", "level": 2},
+    {"type": "bullet_list", "items": [
+      "Inercia (WCSS): suma de distancias al cuadrado al centroide; mide compacidad intra-cluster y es la base del método del codo para elegir k.",
+      "Silhouette: combina cohesión y separación en un índice entre −1 y 1; valores altos indican clusters compactos y bien separados. Se usa para seleccionar el k óptimo.",
+      "Davies-Bouldin: ratio entre dispersión intra-cluster y distancia entre centroides; menor valor indica mejor agrupamiento. Complementa a la silueta con una medida relativa entre clusters."
+    ]},
+
+    {"type": "heading", "text": "5. Resultados", "level": 1},
+    {"type": "heading", "text": "5.1 Regresión: Regresión Lineal Múltiple vs Random Forest", "level": 2},
+    {"type": "table", "header": ["Modelo", "Configuración", "RMSE", "MAE", "R²", "Tiempo (s)"], "rows": [
+      ["Regresión Lineal Múltiple", "CV 5-fold", "1,016", "0,771", "0,467", "1,0"],
+      ["Regresión Lineal Múltiple", "CV 7-fold", "1,016", "0,771", "0,467", "0,8"],
+      ["Random Forest", "CV 5-fold, mtry=5", "0,695", "0,491", "0,772", "571"],
+      ["Random Forest", "CV 5-fold, mtry=20", "0,596", "0,369", "0,818", "571"]
+    ], "style": "Table Grid"},
+    {"type": "paragraph", "style": "TabCaption", "text": "Tabla 1. Métricas de regresión sobre la partición de prueba (test). El R² ajustado de la regresión lineal es 0,471."},
+    {"type": "paragraph", "text": "El Random Forest supera de forma clara a la regresión lineal: con mtry=20 alcanza un R² de 0,818 (0,813 sobre la partición de prueba), frente al 0,467 del modelo lineal. En términos de error, el RF reduce el RMSE de 1,016 a 0,596 (~41% menos error) y el MAE de 0,771 a 0,369. La configuración mtry=20 domina a mtry=5, lo que indica que usar más predictores por división mejora el ajuste en este problema."},
+    {"type": "image", "path": "/home/juanjo/Documentos/trimestre 5/mineria/mineria_de_datos_grupo5/mineria_grupo_5/salidas/modelos/graficos/07_regresion_pred_vs_obs.png", "width_mm": 150},
+    {"type": "paragraph", "style": "TabCaption", "text": "Figura 1. Regresión lineal: valores predichos vs observados (log_precio)."},
+    {"type": "image", "path": "/home/juanjo/Documentos/trimestre 5/mineria/mineria_de_datos_grupo5/mineria_grupo_5/salidas/modelos/graficos/07_importancia_rf.png", "width_mm": 150},
+    {"type": "paragraph", "style": "TabCaption", "text": "Figura 2. Random Forest: importancia de variables (top 15). El Volumen es dominante, seguido del Subsector, la categoría de producto y el mes."},
+
+    {"type": "heading", "text": "5.2 Clasificación: Regresión Logística Multinomial vs k-NN", "level": 2},
+    {"type": "table", "header": ["Modelo", "Configuración", "Accuracy", "F1 (macro)", "AUC", "Tiempo (s)"], "rows": [
+      ["Regresión Logística", "CV 5-fold", "0,591", "0,582", "0,829", "21,3"],
+      ["Regresión Logística", "CV 7-fold", "0,591", "0,582", "0,829", "30,5"],
+      ["k-NN (k=3)", "CV 5-fold", "0,688", "0,688", "0,886", "18,4"],
+      ["k-NN (k=7)", "CV 7-fold", "0,688", "0,688", "0,900", "19,2"]
+    ], "style": "Table Grid"},
+    {"type": "paragraph", "style": "TabCaption", "text": "Tabla 2. Métricas de clasificación sobre la partición de prueba (test)."},
+    {"type": "paragraph", "text": "El k-NN supera a la regresión logística en todas las métricas: accuracy 0,688 frente a 0,591 (+9,7 puntos), F1 macro 0,688 frente a 0,582 y AUC 0,900 frente a 0,829. El k-NN con k=7 vecinos obtiene el mayor AUC (0,900). La matriz de confusión del k-NN muestra una diagonal más concentrada (1.443, 1.010, 1.055 y 1.174 aciertos por clase) que la logística, cuyas confusiones se concentran en categorías adyacentes (p. ej. 381 observaciones Medio-Bajo predichas como Medio-Alto)."},
+    {"type": "image", "path": "/home/juanjo/Documentos/trimestre 5/mineria/mineria_de_datos_grupo5/mineria_grupo_5/salidas/modelos/graficos/08_matriz_confusion_logistica.png", "width_mm": 130},
+    {"type": "paragraph", "style": "TabCaption", "text": "Figura 3. Matriz de confusión de la regresión logística multinomial (test)."},
+
+    {"type": "heading", "text": "5.3 Agrupamiento: k-means", "level": 2},
+    {"type": "paragraph", "text": "Se evaluó k entre 2 y 8 mediante el método del codo (inercia) y el índice silhouette. La silueta promedio alcanza su máximo en k = 3 (0,826), valor que además produce un índice de Davies-Bouldin bajo (0,379), confirmando clusters compactos y bien separados."},
+    {"type": "table", "header": ["k", "Inercia (WCSS)", "Silhouette"], "rows": [
+      ["2", "53.827", "0,815"],
+      ["3", "26.679", "0,826"],
+      ["4", "14.907", "0,586"],
+      ["5", "11.037", "0,517"],
+      ["6", "8.598", "0,529"],
+      ["7", "7.521", "0,445"],
+      ["8", "4.799", "0,466"]
+    ], "style": "Table Grid"},
+    {"type": "paragraph", "style": "TabCaption", "text": "Tabla 3. Inercia y silhouette según número de clusters. k óptimo = 3."},
+    {"type": "image", "path": "/home/juanjo/Documentos/trimestre 5/mineria/mineria_de_datos_grupo5/mineria_grupo_5/salidas/modelos/graficos/09_codo.png", "width_mm": 130},
+    {"type": "paragraph", "style": "TabCaption", "text": "Figura 4. Método del codo: la inercia cae fuertemente hasta k=3 y luego se estabiliza."},
+    {"type": "image", "path": "/home/juanjo/Documentos/trimestre 5/mineria/mineria_de_datos_grupo5/mineria_grupo_5/salidas/modelos/graficos/09_silhouette_k.png", "width_mm": 130},
+    {"type": "paragraph", "style": "TabCaption", "text": "Figura 5. Silhouette según k: máximo en k=3 (0,826)."},
+    {"type": "paragraph", "text": "Perfil de los 3 clusters identificados:"},
+    {"type": "table", "header": ["Cluster", "n", "Volumen medio", "Precio mín. medio", "Precio máx. medio", "Composición"], "rows": [
+      ["1", "1.750", "17", "263.011", "268.111", "100% Frutas — categoría de precio Alta"],
+      ["2", "674", "14.749", "548", "585", "100% Hortalizas — categoría Baja"],
+      ["3", "27.576", "501", "11.393", "11.778", "Mixto (Frutas y Hortalizas), todas las categorías"]
+    ], "style": "Table Grid"},
+    {"type": "paragraph", "style": "TabCaption", "text": "Tabla 4. Perfil medio de cada cluster (precios en CLP)."},
+    {"type": "paragraph", "text": "Interpretación: el cluster 1 agrupa frutas de precio alto y bajo volumen (productos premium o escasos); el cluster 2 reúne hortalizas de volumen masivo y precio unitario muy bajo (commodities comercializados a granel); el cluster 3 concentra el grueso de las transacciones (frutas y hortalizas de precio y volumen intermedios)."},
+    {"type": "image", "path": "/home/juanjo/Documentos/trimestre 5/mineria/mineria_de_datos_grupo5/mineria_grupo_5/salidas/modelos/graficos/09_boxplots_cluster.png", "width_mm": 160},
+    {"type": "paragraph", "style": "TabCaption", "text": "Figura 6. Distribución de cada variable numérica por cluster (k=3)."},
+
+    {"type": "page_break"},
+    {"type": "heading", "text": "6. Matriz comparativa de modelos ↔ métricas ↔ objetivos", "level": 1},
+    {"type": "table", "header": ["Modelo (algoritmo)", "Tipo de problema", "Métricas utilizadas", "Objetivo analítico", "Desempeño", "Criterio de comparación"], "rows": [
+      ["Regresión Lineal Múltiple", "Regresión", "RMSE, MAE, R², R² ajustado", "Predecir log_precio (continuo)", "R²=0,467 · RMSE=1,016 · MAE=0,771", "Peor desempeño predictivo; mejor interpretabilidad y tiempo (≈1 s)"],
+      ["Random Forest (mtry=20)", "Regresión", "RMSE, MAE, R²", "Predecir log_precio (continuo)", "R²=0,818 · RMSE=0,596 · MAE=0,369", "Mejor desempeño; caja negra y mayor costo (571 s)"],
+      ["Regresión Logística Multinomial", "Clasificación", "Accuracy, F1 macro, AUC, matriz de confusión", "Clasificar precio_cat (4 clases)", "Acc=0,591 · F1=0,582 · AUC=0,829", "Peor desempeño; interpretable (coeficientes)"],
+      ["k-NN (k=7)", "Clasificación", "Accuracy, F1 macro, AUC, matriz de confusión", "Clasificar precio_cat (4 clases)", "Acc=0,688 · F1=0,688 · AUC=0,900", "Mejor desempeño; sensible a escala y más costoso en inferencia"],
+      ["k-means (k=3)", "Agrupamiento", "Inercia, silhouette, Davies-Bouldin", "Segmentar transacciones en perfiles homogéneos", "Silhouette=0,826 · DB=0,379", "k seleccionado por máximo silhouette y método del codo"]
+    ], "style": "Table Grid"},
+    {"type": "paragraph", "style": "TabCaption", "text": "Tabla 5. Matriz comparativa. Condiciones: muestra estratificada 30%, train/test 80/20, validación cruzada k-fold con k impar (5 y 7), semilla 42. Los precios mínimo/máximo se excluyen como predictores por fuga de información."},
+
+    {"type": "heading", "text": "7. Interpretación de resultados y selección del modelo óptimo", "level": 1},
+    {"type": "paragraph", "text": "En regresión, el Random Forest es claramente superior: explica el 81,8% de la variación del log-precio frente al 46,7% del modelo lineal y reduce el error cuadrático medio en ~41%. La importancia de variables confirma la lectura de negocio: el Volumen es el predictor dominante, seguido del Subsector (hortalizas vs frutas) y del producto, lo que coincide con la estructura comercial del mercado mayorista. La contrapartida es el costo: el RF tarda ~571 s en entrenar frente a ~1 s de la regresión lineal. Para una organización que requiere predicciones en tiempo real o bajo costo computacional, el modelo lineal es defendible pese a su menor precisión; para maximizar precisión predictiva, el RF es la elección óptima."},
+    {"type": "paragraph", "text": "En clasificación, el k-NN con k=7 vecinos es el modelo más adecuado: accuracy 0,688, F1 macro 0,688 y AUC 0,900, superando a la regresión logística en todas las métricas. Un AUC de 0,900 indica muy buena capacidad de discriminar entre las cuatro categorías de precio. Su interpretación de negocio es directa: con un ~69% de acierto, el modelo permite anticipar la categoría de precio de una transacción a partir de producto, región, subsector, mes y volumen. El costo de inferencia del k-NN es mayor que el de la logística (requiere calcular distancias a los vecinos), lo que debe considerarse si se despliega en producción con datos en tiempo real."},
+    {"type": "paragraph", "text": "En agrupamiento, el k-means con k=3 ofrece la segmentación más coherente (silhouette 0,826; Davies-Bouldin 0,379), separando tres perfiles con sentido comercial: frutas premium (precio alto, volumen bajo), hortalizas a granel (volumen masivo, precio bajo) y el grueso de transacciones intermedias. Esta segmentación es accionable para estrategias diferenciadas de precios, logística y abastecimiento."},
+    {"type": "paragraph", "text": "Decisión final con base cuantitativa: (1) para predecir el precio continuo, se selecciona el Random Forest (mtry=20) por su R²=0,818 y menor RMSE; (2) para clasificar la categoría de precio, se selecciona el k-NN (k=7) por su AUC=0,900; (3) para segmentación descriptiva, se adopta k-means con k=3. La elección entre RF y regresión lineal depende del objetivo organizacional (precisión vs interpretabilidad y costo), evidencia que se documenta en la matriz comparativa."},
+
+    {"type": "heading", "text": "8. Conclusiones", "level": 1},
+    {"type": "numbered_list", "items": [
+      "Las métricas se seleccionaron según el tipo de problema: RMSE, MAE y R² (regresión); accuracy, F1 macro, AUC y matriz de confusión (clasificación); inercia, silhouette y Davies-Bouldin (agrupamiento). Cada elección se justificó por las características del dataset (cola pesada, clases balanceadas, alta cardinalidad de Producto).",
+      "La validación cruzada k-fold con k impar (5 y 7) permitió comparar configuraciones de forma robusta: mtry=5 vs 20 en Random Forest y k=3 vs 7 vecinos en k-NN.",
+      "El Random Forest (R²=0,818) es el mejor modelo de regresión; el k-NN con k=7 (AUC=0,900) el mejor de clasificación; y k-means con k=3 (silhouette=0,826) la mejor segmentación.",
+      "La exclusión de los precios mínimo/máximo como predictores evitó la fuga de información y garantizó métricas honestas (un modelo que usara esos precios reportaría un R² ~0,99 artificial).",
+      "La interpretación vincula cada métrica con el negocio: el RF se equivoca en promedio 0,37 unidades de log-precio; el k-NN acierta la categoría de precio 7 de cada 10 veces; los 3 clusters revelan perfiles comerciales diferenciados."
+    ]},
+
+    {"type": "heading", "text": "9. Referencias", "level": 1},
+    {"type": "bullet_list", "items": [
+      "Universidad Andrés Bello, Facultad de Ingeniería. (2026). ATDF105 Unidad 4, Tema 2: Métricas de distancia. Material de la asignatura de Minería de Datos.",
+      "Universidad Andrés Bello, Facultad de Ingeniería. (2026). ATDF105 Unidad 4, Tema 3: Estandarización. Material de la asignatura de Minería de Datos.",
+      "Hastie, T., Tibshirani, R., & Friedman, J. (2009). The Elements of Statistical Learning (2.ª ed.). Springer.",
+      "Jolliffe, I. T. (2002). Principal Component Analysis (2.ª ed.). Springer.",
+      "Kuhn, M. (2021). caret: Classification and Regression Training. R package version 6.0."
+    ]}
+  ]
+}

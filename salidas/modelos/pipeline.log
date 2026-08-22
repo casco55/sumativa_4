@@ -1,0 +1,105 @@
+
+Adjuntando el paquete: ‘dplyr’
+
+The following objects are masked from ‘package:stats’:
+
+    filter, lag
+
+The following objects are masked from ‘package:base’:
+
+    intersect, setdiff, setequal, union
+
+Cargando paquete requerido: lattice
+
+Adjuntando el paquete: ‘caret’
+
+The following object is masked from ‘package:purrr’:
+
+    lift
+
+randomForest 4.7-1.2
+Type rfNews() to see new features/changes/bug fixes.
+
+Adjuntando el paquete: ‘randomForest’
+
+The following object is masked from ‘package:ggplot2’:
+
+    margin
+
+The following object is masked from ‘package:dplyr’:
+
+    combine
+
+
+Adjuntando el paquete: ‘e1071’
+
+The following object is masked from ‘package:ggplot2’:
+
+    element
+
+Type 'citation("pROC")' for a citation.
+
+Adjuntando el paquete: ‘pROC’
+
+The following objects are masked from ‘package:stats’:
+
+    cov, smooth, var
+
+
+Adjuntando el paquete: ‘Metrics’
+
+The following object is masked from ‘package:pROC’:
+
+    auc
+
+The following objects are masked from ‘package:caret’:
+
+    precision, recall
+
+
+====================================================================== 
+PASO 7 - MODELOS DE REGRESION (target: log_precio)
+====================================================================== 
+
+Observaciones (muestra estratificada 30%): 34053 
+Features: Volumen, mes, Subsector, Producto, Region 
+
+Train: 27243 | Test: 6810 
+
+--- Modelo 1: Regresion Lineal Multiple ---
+# A tibble: 2 × 7
+  modelo                    config     RMSE   MAE    R2 R2_adj tiempo_s
+  <chr>                     <chr>     <dbl> <dbl> <dbl>  <dbl>    <dbl>
+1 Regresion Lineal Multiple CV 5-fold  1.02 0.771 0.467  0.471    1.02 
+2 Regresion Lineal Multiple CV 7-fold  1.02 0.771 0.467 NA        0.841
+
+--- Modelo 2: Random Forest ---
+CV Random Forest por configuracion (mtry):
+  mtry      RMSE       MAE  Rsquared
+1    5 0.6945569 0.4908249 0.7717001
+2   20 0.5964554 0.3688300 0.8176381
+
+--- Tabla consolidada de regresion ---
+# A tibble: 4 × 7
+  modelo                    config            RMSE    MAE     R2 R2_adj tiempo_s
+  <chr>                     <chr>            <dbl>  <dbl>  <dbl>  <dbl>    <dbl>
+1 Regresion Lineal Multiple CV 5-fold        1.02   0.771  0.467  0.471    1.02 
+2 Regresion Lineal Multiple CV 7-fold        1.02   0.771  0.467 NA        0.841
+3 Random Forest             CV 5-fold, mtr…  0.603  0.367  0.813 NA      571.   
+4 Random Forest             CV 5-fold, mtr… NA     NA     NA     NA       NA    
+
+✅ Paso 7 completado: regresion (LM vs RF) con CV 5 y 7 fold
+
+====================================================================== 
+PASO 8 - MODELOS DE CLASIFICACION (target: precio_cat)
+====================================================================== 
+
+Distribucion de clases (muestra):
+
+      Bajo Medio-Bajo Medio-Alto       Alto 
+      8607       8519       8543       8382 
+
+--- Modelo 3: Regresion Logistica Multinomial ---
+Error: At least one of the class levels is not a valid R variable name; This will cause errors when class probabilities are generated because the variables names will be converted to  Bajo, Medio.Bajo, Medio.Alto, Alto . Please use factor levels that can be used as valid R variable names  (see ?make.names for help).
+Timing stopped at: 0.024 0 0.024
+Ejecución interrumpida
